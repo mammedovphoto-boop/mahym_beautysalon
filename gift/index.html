@@ -68,6 +68,10 @@ input:focus{outline:none;border-color:var(--ink);box-shadow:0 0 0 3px rgba(75,61
 .pct sup{font-size:.38em;vertical-align:.95em;margin-left:.04em}
 .off{font-weight:500;letter-spacing:.06em;margin-top:6px}
 .off .ar{display:block;font-weight:400;letter-spacing:0}
+.gift .ph{margin:14px auto 0;width:220px;height:240px;border-radius:50% 50% 18px 18px;background:radial-gradient(circle at 50% 40%,#fff 0%,var(--blush) 75%);display:flex;align-items:center;justify-content:center;animation:pop .7s .55s var(--ease) both}
+.gift .ph img{max-width:78%;max-height:84%;object-fit:contain;filter:drop-shadow(0 14px 18px rgba(75,61,56,.25))}
+.g-en{font-family:var(--display);font-size:1.7rem;line-height:1.1;margin-top:16px}
+.g-ar{font-size:1.15rem;margin-top:4px}
 .wish{margin-top:22px;padding-top:20px;border-top:1px solid var(--blush)}
 .wish p:first-child{font-family:var(--display);font-size:1.45rem;line-height:1.25}
 .wish .ar{font-size:1.2rem;line-height:1.7;margin-top:10px}
@@ -121,16 +125,24 @@ input:focus{outline:none;border-color:var(--ink);box-shadow:0 0 0 3px rgba(75,61
   <!-- step 2: the slip opens -->
   <section class="slip res fold" id="out" hidden aria-live="polite">
     <p class="hello" id="hello"></p>
-    <p class="pct"><span id="pct">10</span><sup>%</sup></p>
-    <p class="off">OFF YOUR NEXT VISIT<span class="ar" lang="ar">خصم على زيارتك القادمة</span></p>
+    <div id="disc">
+      <p class="pct"><span id="pct">10</span><sup>%</sup></p>
+      <p class="off">OFF YOUR NEXT VISIT<span class="ar" lang="ar">خصم على زيارتك القادمة</span></p>
+    </div>
+    <div id="gift" class="gift" hidden>
+      <div class="ph"><img id="g-img" alt=""></div>
+      <p class="g-en" id="g-en"></p>
+      <p class="g-ar ar" id="g-ar" lang="ar"></p>
+      <p class="off">A GIFT FROM US<span class="ar" lang="ar">هدية منّا لكِ</span></p>
+    </div>
     <div class="wish">
       <p id="w-en"></p>
       <p class="ar d" id="w-ar" lang="ar"></p>
     </div>
     <div class="code"><small>Your code · رمزك</small><b id="code">MHY-0000</b></div>
     <div class="terms">
-      <p>Show this screen at reception. Valid for one visit until 31 January 2027. Not combined with other offers.</p>
-      <p class="ar" lang="ar">أظهري هذه الشاشة في الاستقبال. صالح لزيارة واحدة حتى 31 يناير 2027. لا يُجمع مع العروض الأخرى.</p>
+      <p id="t-en">Show this screen at reception. Valid for one visit until 31 January 2027. Not combined with other offers.</p>
+      <p class="ar" id="t-ar" lang="ar">أظهري هذه الشاشة في الاستقبال. صالح لزيارة واحدة حتى 31 يناير 2027. لا يُجمع مع العروض الأخرى.</p>
     </div>
     <p class="again" id="again" hidden>This number has already drawn its gift. · هذا الرقم سحب هديته من قبل.</p>
   </section>
@@ -164,13 +176,29 @@ const WISHES = [
   ["May happiness find you at every turn this year.","عسى أن تجدك السعادة في كل خطوة هذا العام."]
 ];
 
+// Small gifts: photo + name. Quantities live in the Google Apps Script.
+const GIFTS = {
+  spray:   {img:"img/spray.webp",   en:"Soft Love perfumed body spray",  ar:"بخاخ الجسم المعطّر Soft Love"},
+  ponds:   {img:"img/ponds.webp",   en:"Pond's Bright Beauty body lotion", ar:"لوشن الجسم بوندز برايت بيوتي"},
+  device:  {img:"img/device.webp",  en:"Facial pore cleansing device",   ar:"جهاز تنظيف مسام الوجه"},
+  vaseline:{img:"img/vaseline.webp",en:"Vaseline Deep Moisture lotion",  ar:"لوشن فازلين للترطيب العميق"},
+  clips:   {img:"img/clips.webp",   en:"Hair claw clip",                 ar:"مشبك شعر"},
+  bakhoor: {img:"img/bakhoor.webp", en:"Dirham Bakhoor",                 ar:"بخور درهم"}
+};
+
 const KEY = "mahym-gift-2027";
 const $ = id => document.getElementById(id);
 
 function show(g){
   const w = WISHES[Number(g.wish) % WISHES.length] || WISHES[0];
   $("hello").textContent = "Dear " + g.name + ", your slip says:";
-  $("pct").textContent = g.pct;
+  const gf = g.gift && GIFTS[g.gift];
+  $("disc").hidden = !!gf; $("gift").hidden = !gf;
+  if (gf) {
+    $("g-img").src = gf.img; $("g-img").alt = gf.en; $("g-en").textContent = gf.en; $("g-ar").textContent = gf.ar;
+    $("t-en").textContent = "Show this screen at reception and pick up your gift. Valid until 31 January 2027.";
+    $("t-ar").textContent = "أظهري هذه الشاشة في الاستقبال واستلمي هديتك. صالح حتى 31 يناير 2027.";
+  } else { $("pct").textContent = g.pct; }
   $("w-en").textContent = w[0];
   $("w-ar").textContent = w[1];
   $("code").textContent = g.code;
@@ -194,9 +222,11 @@ $("f").addEventListener("submit", async ev => {
   const btn = $("go"); btn.disabled = true;
   if (!ENDPOINT.startsWith("https://")) { // demo: no sheet yet, draw on the phone
     await new Promise(r=>setTimeout(r,700));
-    const r=Math.random()*100, pct = r<45?10:r<75?15:r<93?20:25;
+    const pool=[["pct",10,25],["pct",15,18],["pct",20,10],["pct",25,7],["gift","spray",7],["gift","ponds",7],["gift","vaseline",7],["gift","clips",7],["gift","bakhoor",7],["gift","device",5]];
+    let r=Math.random()*pool.reduce((a,p)=>a+p[2],0), pick=pool[0]; for(const p of pool){ if((r-=p[2])<0){pick=p;break;} }
+    const pct = pick[0]=="pct"?pick[1]:null, gift = pick[0]=="gift"?pick[1]:null;
     const abc="ABCDEFGHJKLMNPQRSTUVWXYZ23456789"; let code="MHY-"; for(let i=0;i<4;i++) code+=abc[Math.floor(Math.random()*abc.length)];
-    btn.disabled=false; show({name, pct, code, wish:Math.floor(Math.random()*WISHES.length), again:false}); return;
+    btn.disabled=false; show({name, pct, gift, code, wish:Math.floor(Math.random()*WISHES.length), again:false}); return;
   }
   try {
     const r = await fetch(ENDPOINT, {method:"POST", headers:{"Content-Type":"text/plain;charset=utf-8"}, body: JSON.stringify({name, phone})});
