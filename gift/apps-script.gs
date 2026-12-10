@@ -24,7 +24,8 @@ var STOCK = {
 };
 var WISH_COUNT = 16; // must match the number of wishes on the page
 
-function ss_() { return SpreadsheetApp.getActiveSpreadsheet(); }
+var SHEET_ID = '1OZyeTUOX-c9T1d0qFKmH-5A2KCFblFTOflVSE0VR0fk'; // Mahym New Year Gifts
+function ss_() { return SpreadsheetApp.openById(SHEET_ID); }
 
 function giftsSheet_() {
   var sh = ss_().getSheetByName(GIFTS_SHEET);
