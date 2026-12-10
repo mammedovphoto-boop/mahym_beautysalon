@@ -72,6 +72,7 @@ input:focus{outline:none;border-color:var(--ink);box-shadow:0 0 0 3px rgba(75,61
 .gift .ph img{width:100%;height:100%;object-fit:cover;display:block}
 .g-en{font-family:var(--display);font-size:1.7rem;line-height:1.1;margin-top:16px}
 .g-ar{font-size:1.15rem;margin-top:4px}
+.g-note{font-size:.9rem;color:var(--muted);margin:8px auto 0;max-width:32ch}
 .wish{margin-top:22px;padding-top:20px;border-top:1px solid var(--blush)}
 .wish p:first-child{font-family:var(--display);font-size:1.45rem;line-height:1.25}
 .wish .ar{font-size:1.2rem;line-height:1.7;margin-top:10px}
@@ -133,6 +134,7 @@ input:focus{outline:none;border-color:var(--ink);box-shadow:0 0 0 3px rgba(75,61
       <div class="ph"><img id="g-img" alt=""></div>
       <p class="g-en" id="g-en"></p>
       <p class="g-ar ar" id="g-ar" lang="ar"></p>
+      <p class="g-note" id="g-note" hidden></p>
       <p class="off">A GIFT FROM US<span class="ar" lang="ar">هدية منّا لكِ</span></p>
     </div>
     <div class="wish">
@@ -176,15 +178,19 @@ const WISHES = [
   ["May happiness find you at every turn this year.","عسى أن تجدك السعادة في كل خطوة هذا العام."]
 ];
 
-// Small gifts: photo + name. Quantities live in the Google Apps Script.
-const GIFTS = {
-  spray:   {img:"img/spray.webp",   en:"Soft Love perfumed body spray",  ar:"بخاخ الجسم المعطّر Soft Love"},
-  ponds:   {img:"img/ponds.webp",   en:"Pond's Bright Beauty body lotion", ar:"لوشن الجسم بوندز برايت بيوتي"},
-  device:  {img:"img/device.webp",  en:"Facial pore cleansing device",   ar:"جهاز تنظيف مسام الوجه"},
-  vaseline:{img:"img/vaseline.webp",en:"Vaseline Deep Moisture lotion",  ar:"لوشن فازلين للترطيب العميق"},
-  clips:   {img:"img/clips.webp",   en:"Hair claw clip",                 ar:"مشبك شعر"},
-  bakhoor: {img:"img/bakhoor.webp", en:"Dirham Bakhoor",                 ar:"بخور درهم"}
+// Every slip in the bag. Quantities live in the Google Apps Script (apps-script.gs).
+const PRIZES = {
+  p10: {pct:10}, p15: {pct:15}, p20: {pct:20},
+  mani:    {img:"../img/s_nails.jpg", en:"Free manicure",              ar:"مانيكير مجاني",                  service:true},
+  lash:    {img:"../img/s_lash.jpg",  en:"Free lash extensions",       ar:"تركيب رموش مجاني",               service:true},
+  glam:    {img:"../img/hero.jpg",    en:"Free Glam Package, worth 500 AED", ar:"باقة غلام مجانية بقيمة 500 درهم", service:true,
+            note:"Manicure with hard gel extensions, pedicure with gel colour and massage, lashes, and hair wash, cut and blow-dry."},
+  spray:   {img:"img/spray.webp",     en:"Soft Love perfumed body spray", ar:"بخاخ الجسم المعطّر Soft Love"},
+  vaseline:{img:"img/vaseline.webp",  en:"Vaseline Deep Moisture lotion", ar:"لوشن فازلين للترطيب العميق"},
+  bakhoor: {img:"img/bakhoor.webp",   en:"Dirham Bakhoor",              ar:"بخور درهم"}
 };
+// Demo only (before the sheet is connected): same quantities as the real bag.
+const DEMO_BAG = {p10:100,p15:50,p20:25,mani:1,lash:2,glam:1,spray:6,vaseline:25,bakhoor:2};
 
 const KEY = "mahym-gift-2027";
 const $ = id => document.getElementById(id);
@@ -192,13 +198,20 @@ const $ = id => document.getElementById(id);
 function show(g){
   const w = WISHES[Number(g.wish) % WISHES.length] || WISHES[0];
   $("hello").textContent = "Dear " + g.name + ", your slip says:";
-  const gf = g.gift && GIFTS[g.gift];
-  $("disc").hidden = !!gf; $("gift").hidden = !gf;
+  const pz = PRIZES[g.prize] || PRIZES.p10;
+  const gf = !pz.pct;
+  $("disc").hidden = gf; $("gift").hidden = !gf;
   if (gf) {
-    $("g-img").src = gf.img; $("g-img").alt = gf.en; $("g-en").textContent = gf.en; $("g-ar").textContent = gf.ar;
-    $("t-en").textContent = "Show this screen at reception and pick up your gift. Valid until 31 January 2027.";
-    $("t-ar").textContent = "أظهري هذه الشاشة في الاستقبال واستلمي هديتك. صالح حتى 31 يناير 2027.";
-  } else { $("pct").textContent = g.pct; }
+    $("g-img").src = pz.img; $("g-img").alt = pz.en; $("g-en").textContent = pz.en; $("g-ar").textContent = pz.ar;
+    $("g-note").textContent = pz.note || ""; $("g-note").hidden = !pz.note;
+    if (pz.service) {
+      $("t-en").textContent = "Show this screen at reception or send your code on WhatsApp to book. Valid until 31 January 2027.";
+      $("t-ar").textContent = "أظهري هذه الشاشة في الاستقبال أو أرسلي رمزك عبر الواتساب للحجز. صالح حتى 31 يناير 2027.";
+    } else {
+      $("t-en").textContent = "Show this screen at reception and pick up your gift. Valid until 31 January 2027.";
+      $("t-ar").textContent = "أظهري هذه الشاشة في الاستقبال واستلمي هديتك. صالح حتى 31 يناير 2027.";
+    }
+  } else { $("pct").textContent = pz.pct; }
   $("w-en").textContent = w[0];
   $("w-ar").textContent = w[1];
   $("code").textContent = g.code;
@@ -222,15 +235,15 @@ $("f").addEventListener("submit", async ev => {
   const btn = $("go"); btn.disabled = true;
   if (!ENDPOINT.startsWith("https://")) { // demo: no sheet yet, draw on the phone
     await new Promise(r=>setTimeout(r,700));
-    const pool=[["pct",10,25],["pct",15,18],["pct",20,10],["pct",25,7],["gift","spray",7],["gift","ponds",7],["gift","vaseline",7],["gift","clips",7],["gift","bakhoor",7],["gift","device",5]];
-    let r=Math.random()*pool.reduce((a,p)=>a+p[2],0), pick=pool[0]; for(const p of pool){ if((r-=p[2])<0){pick=p;break;} }
-    const pct = pick[0]=="pct"?pick[1]:null, gift = pick[0]=="gift"?pick[1]:null;
+    const ids=Object.keys(DEMO_BAG); let r=Math.random()*ids.reduce((a,k)=>a+DEMO_BAG[k],0), prize=ids[0];
+    for(const k of ids){ if((r-=DEMO_BAG[k])<0){prize=k;break;} }
     const abc="ABCDEFGHJKLMNPQRSTUVWXYZ23456789"; let code="MHY-"; for(let i=0;i<4;i++) code+=abc[Math.floor(Math.random()*abc.length)];
-    btn.disabled=false; show({name, pct, gift, code, wish:Math.floor(Math.random()*WISHES.length), again:false}); return;
+    btn.disabled=false; show({name, prize, code, wish:Math.floor(Math.random()*WISHES.length), again:false}); return;
   }
   try {
     const r = await fetch(ENDPOINT, {method:"POST", headers:{"Content-Type":"text/plain;charset=utf-8"}, body: JSON.stringify({name, phone})});
     const g = await r.json();
+    if (!g.ok && g.error === "empty") { btn.disabled=false; return fail("All New Year gifts have been given out. Thank you! · تم توزيع جميع الهدايا. شكرًا لكِ!"); }
     if (!g.ok) throw new Error(g.error || "server");
     try { localStorage.setItem(KEY, JSON.stringify(g)); } catch(e){}
     show(g);
